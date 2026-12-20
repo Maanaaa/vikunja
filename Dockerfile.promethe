@@ -1,0 +1,42 @@
+# syntax=docker/dockerfile:1
+# Same image as ./Dockerfile, built without xgo: the Go binary is
+# cross-compiled to linux/amd64 with Debian's gcc cross toolchain.
+FROM --platform=$BUILDPLATFORM node:24.20.0-alpine AS frontendbuilder
+WORKDIR /build
+ENV PNPM_CACHE_FOLDER=.cache/pnpm/
+ENV PUPPETEER_SKIP_DOWNLOAD=true
+ENV CYPRESS_INSTALL_BINARY=0
+COPY frontend/pnpm-lock.yaml frontend/package.json frontend/pnpm-workspace.yaml ./
+RUN npm install -g corepack && corepack enable && pnpm install --frozen-lockfile
+COPY frontend/ ./
+ARG RELEASE_VERSION=dev
+RUN echo "{\"VERSION\": \"${RELEASE_VERSION}\"}" > src/version.json && pnpm run build
+
+FROM --platform=$BUILDPLATFORM golang:1.27-bookworm AS apibuilder
+RUN apt-get update && apt-get install -y --no-install-recommends gcc-x86-64-linux-gnu libc6-dev-amd64-cross && rm -rf /var/lib/apt/lists/*
+WORKDIR /src
+COPY go.mod go.sum ./
+RUN --mount=type=cache,target=/go/pkg/mod go mod download
+COPY . ./
+COPY --from=frontendbuilder /build/dist ./frontend/dist
+ARG RELEASE_VERSION=dev
+RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache/go-build \
+    CGO_ENABLED=1 GOOS=linux GOARCH=amd64 CC=x86_64-linux-gnu-gcc \
+    go build -tags "osusergo netgo" \
+      -ldflags "-s -w -linkmode external -extldflags -static -X code.vikunja.io/api/pkg/version.Version=${RELEASE_VERSION} -X main.Tags=osusergo" \
+      -o /build/vikunja . && \
+    mkdir -p /tmp /build/files && chmod 1777 /tmp
+
+FROM scratch
+LABEL org.opencontainers.image.licenses='AGPLv3'
+LABEL org.opencontainers.image.title='Vikunja (promethe realtime patch)'
+WORKDIR /app/vikunja
+ENTRYPOINT [ "/app/vikunja/vikunja" ]
+EXPOSE 3456
+COPY --from=apibuilder --chown=1000:1000 --chmod=1777 /tmp /tmp
+USER 1000
+ENV VIKUNJA_SERVICE_ROOTPATH=/app/vikunja/
+ENV VIKUNJA_DATABASE_PATH=/db/vikunja.db
+COPY --from=apibuilder /build/vikunja vikunja
+COPY --from=apibuilder --chown=1000:1000 /build/files files
+COPY --from=apibuilder /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/
