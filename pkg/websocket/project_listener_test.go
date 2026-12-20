@@ -65,6 +65,23 @@ func TestProjectTasksChangedListener(t *testing.T) {
 		}
 	})
 
+	t.Run("pushes to every connection of an account, including the doer's", func(t *testing.T) {
+		setupNotificationListenerTest(t)
+		InitHub()
+		first, second := projectConn(1), projectConn(1)
+		GetHub().Register(first)
+		GetHub().Register(second)
+
+		ev := &models.TaskUpdatedEvent{
+			Task: &models.Task{ID: 1, ProjectID: 1},
+			Doer: &user.User{ID: 1},
+		}
+		events.TestListener(t, ev, &ProjectTasksChangedListener{kind: ev.Name()})
+
+		assert.Len(t, first.send, 1)
+		assert.Len(t, second.send, 1)
+	})
+
 	t.Run("does not push to users without access", func(t *testing.T) {
 		setupNotificationListenerTest(t)
 		InitHub()
