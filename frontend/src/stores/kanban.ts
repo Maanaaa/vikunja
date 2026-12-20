@@ -275,6 +275,21 @@ export const useKanbanStore = defineStore('kanban', () => {
 		}
 	}
 
+	// Reload the first page of every bucket without clearing the board or
+	// showing the global loader, for live updates pushed by the server.
+	async function reloadBucketsForProjectSilently(forProjectId: IProject['id'], viewId: IProjectView['id'], params) {
+		const taskCollectionService = new TaskCollectionService()
+		const newBuckets = await taskCollectionService.getAll({projectId: forProjectId, viewId}, {
+			...params,
+			expand: ['comment_count', 'is_unread'],
+			per_page: TASKS_PER_BUCKET,
+		})
+		if (Number(forProjectId) !== projectId.value) {
+			return
+		}
+		setBuckets(newBuckets)
+	}
+
 	async function loadNextTasksForBucket(
 		projectId: IProject['id'],
 		viewId: IProjectView['id'],
@@ -403,6 +418,7 @@ export const useKanbanStore = defineStore('kanban', () => {
 		moveTaskToBucket,
 		loadBucketsForProject,
 		loadNextTasksForBucket,
+		reloadBucketsForProjectSilently,
 		createBucket,
 		deleteBucket,
 		updateBucket,

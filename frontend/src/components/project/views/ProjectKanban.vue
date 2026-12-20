@@ -324,6 +324,7 @@ import {calculateItemPosition} from '@/helpers/calculateItemPosition'
 
 import {isSavedFilter, useSavedFilter} from '@/services/savedFilter'
 import {useTaskDragToProject} from '@/composables/useTaskDragToProject'
+import {useProjectLiveReload} from '@/composables/useProjectLiveReload'
 import {success} from '@/message'
 import {useProjectStore} from '@/stores/projects'
 import type {TaskFilterParams} from '@/services/taskCollection'
@@ -505,6 +506,12 @@ watch(
 		immediate: true,
 		deep: true,
 	},
+)
+
+useProjectLiveReload(
+	() => projectId.value,
+	() => kanbanStore.reloadBucketsForProjectSilently(projectId.value, props.viewId, params.value),
+	() => drag.value || dragBucket.value || loading.value || taskLoading.value,
 )
 
 function setTaskContainerRef(id: IBucket['id'], el: HTMLElement) {

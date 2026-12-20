@@ -113,6 +113,7 @@ import Pagination from '@/components/misc/Pagination.vue'
 import SortPopup from '@/components/project/partials/SortPopup.vue'
 
 import {useTaskList} from '@/composables/useTaskList'
+import {useProjectLiveReload} from '@/composables/useProjectLiveReload'
 import {useTaskDragToProject} from '@/composables/useTaskDragToProject'
 import {shouldShowTaskInListView} from '@/composables/useTaskListFiltering'
 import {PERMISSIONS as Permissions} from '@/constants/permissions'
@@ -157,6 +158,12 @@ const {
 	() => projectId.value === -1
 		? ['comment_count', 'is_unread']
 		: ['subtasks', 'comment_count', 'is_unread'],
+)
+
+useProjectLiveReload(
+	() => projectId.value,
+	() => loadTasks(false),
+	() => drag.value || loading.value,
 )
 
 const taskPositionService = ref(new TaskPositionService())

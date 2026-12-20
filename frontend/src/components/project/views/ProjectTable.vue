@@ -363,6 +363,7 @@ import Popup from '@/components/misc/Popup.vue'
 
 import type {SortBy} from '@/composables/useTaskList'
 import {useTaskList} from '@/composables/useTaskList'
+import {useProjectLiveReload} from '@/composables/useProjectLiveReload'
 import type {ITask} from '@/modelTypes/ITask'
 import type {IProject} from '@/modelTypes/IProject'
 import AssigneeList from '@/components/tasks/partials/AssigneeList.vue'
@@ -420,6 +421,12 @@ const {
 	sortByParam,
 } = taskList
 const tasks: Ref<ITask[]> = taskList.tasks
+
+useProjectLiveReload(
+	() => props.projectId,
+	() => taskList.loadTasks(false),
+	() => loading.value,
+)
 
 watch(
 	() => activeColumns.value,

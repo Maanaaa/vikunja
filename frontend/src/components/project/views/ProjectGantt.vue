@@ -81,6 +81,7 @@ import TaskForm from '@/components/tasks/TaskForm.vue'
 import FormField from '@/components/input/FormField.vue'
 
 import GanttChart from '@/components/gantt/GanttChart.vue'
+import {useProjectLiveReload} from '@/composables/useProjectLiveReload'
 import {useGanttFilters} from '../../../views/project/helpers/useGanttFilters'
 import {PERMISSIONS} from '@/constants/permissions'
 
@@ -106,10 +107,17 @@ const {
 	hasDefaultFilters,
 	setDefaultFilters,
 	tasks,
+	loadTasks,
 	isLoading,
 	addTask,
 	updateTask,
 } = useGanttFilters(route, viewId)
+
+useProjectLiveReload(
+	() => filters.value.projectId,
+	() => loadTasks(),
+	() => isLoading.value,
+)
 
 const DEFAULT_DATE_RANGE_DAYS = 7
 

@@ -263,10 +263,11 @@ func (c *Connection) WriteLoop(ctx context.Context, cancel context.CancelFunc) {
 
 // validEvents is the set of event names clients are allowed to subscribe to.
 var validEvents = map[string]bool{
-	"notification.created": true,
-	"timer.created":        true,
-	"timer.updated":        true,
-	"timer.deleted":        true,
+	"notification.created":   true,
+	"timer.created":          true,
+	"timer.updated":          true,
+	"timer.deleted":          true,
+	EventProjectTasksChanged: true,
 }
 
 func isValidEvent(event string) bool {
